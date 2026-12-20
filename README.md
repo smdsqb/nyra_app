@@ -22,7 +22,7 @@ Backend contract: REST only — `/api/pair`, `/api/events`, `/api/notify`, `/api
 | --- | --- | --- |
 | **Browser (full data)** | The whole app, both roles, live against a real nyra-brain | The sandbox **preview link** in the chat (same-origin `/api` proxy — scripts/preview-server.mjs). |
 | **Your PC (browser)** | Same as above, run locally | `npm run preview` → http://localhost:3000 (serves `dist/` + proxies `/api` to nyra-brain). |
-| **Browser showcase** | All UI flows, demo pairing; live data needs a proxy so API cards may say "can't reach" honestly | **https://smdsqb.github.io/nyra_app/** — published by CI on every push to main. |
+| **Browser showcase** | All UI flows, demo pairing; live data needs a proxy so API cards may say "can't reach" honestly | One-time: repo **Settings → Pages → Source: GitHub Actions**, then run the *Web (GitHub Pages)* workflow manually → https://smdsqb.github.io/nyra_app/ |
 | **Your PC (Android emulator)** | Exactly the APK experience | Install [Android Studio](https://developer.android.com/studio) → Device Manager → create a Pixel (API 34) → start it → drag `Nyra.apk` onto the emulator window. Done. |
 | **Browser via APK (no install)** | Runs the actual APK remotely | Upload the APK to **https://appetize.io** (free tier) — it runs on a virtual Android in your tab. |
 | **Windows .exe** | The desktop build (same-origin `/api` proxy built in — full live data) | Download `Nyra-Portable-1.0.0.exe` from a GitHub Release → run. No install. |
@@ -79,9 +79,10 @@ __tests__/      47 unit tests (vitest)
 | --- | --- | --- |
 | **Android APK** | ubuntu | `Nyra.apk` (release, debug-signed, installable) — artifact on every run, attached to a GitHub Release on main |
 | **Windows EXE** | windows | `Nyra-Setup-1.0.0.exe` (installer) + `Nyra-Portable-1.0.0.exe` — artifact on every run, Release on main |
+| **Web showcase** | ubuntu | GitHub Pages site (run manually once Pages is enabled — see the browser row above) |
 
 Triggers: every branch push (covers merges) + **Run workflow** button (workflow_dispatch).
-Both run unit tests + typecheck first.
+All of them run unit tests + typecheck first.
 
 ## Firebase / FCM (optional — the app works without it)
 
