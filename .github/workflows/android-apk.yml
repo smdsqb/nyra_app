@@ -1,0 +1,68 @@
+name: Android APK
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests (pure logic)
+        run: npx vitest run
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Prebuild Android project
+        run: npx expo prebuild -p android --no-install
+
+      - name: Make release APK installable (debug-keystore signing)
+        run: node scripts/patch-android.mjs
+
+      - name: Build release APK
+        run: |
+          cd android
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Rename artifact
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Nyra.apk
+          ls -la Nyra.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nyra-Android-APK
+          path: Nyra.apk
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release (main branch pushes/merges)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ github.run_number }}
+          name: Nyra Android APK (build ${{ github.run_number }})
+          body: |
+            Installable release APK of the Nyra companion app, built from commit ${{ github.sha }}.
+            - Download `Nyra.apk` below and install on any Android 8+ phone (allow "install unknown apps").
+            - The APK is signed with a debug keystore for demo purposes.
+            - Pairing hierarchy: link Nyra to Dad's phone first, then give family members their own codes.
+          files: Nyra.apk
+          make_latest: true

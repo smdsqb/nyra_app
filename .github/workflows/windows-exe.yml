@@ -1,0 +1,64 @@
+name: Windows EXE
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Export Expo web bundle (the desktop app's UI)
+        run: npx expo export --platform web
+
+      - name: Install desktop shell dependencies
+        run: |
+          cd desktop
+          npm install
+
+      - name: Build Windows executables (installer + portable)
+        run: |
+          cd desktop
+          npx electron-builder --win --publish never
+        env:
+          ELECTRON_BUILDER_ALLOW_UNRESOLVED_FILES: true
+
+      - name: Collect artifacts
+        run: |
+          mkdir out
+          Copy-Item desktop/dist/*.exe out/
+          Get-ChildItem out
+
+      - name: Upload EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nyra-Windows-EXE
+          path: out/*.exe
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release (main branch pushes/merges)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v${{ github.run_number }}
+          name: Nyra Windows EXE (build ${{ github.run_number }})
+          body: |
+            Windows desktop build of the Nyra companion app (Electron shell around the Expo web UI).
+            - `Nyra-Setup-1.0.0.exe` — installer (one click, per-user).
+            - `Nyra-Portable-1.0.0.exe` — single-file portable, no install needed.
+            Built from commit ${{ github.sha }}.
+          files: |
+            out/Nyra-Setup-1.0.0.exe
+            out/Nyra-Portable-1.0.0.exe
+          make_latest: true

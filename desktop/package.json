@@ -1,0 +1,55 @@
+{
+  "name": "nyra-desktop",
+  "version": "1.0.0",
+  "description": "Nyra companion app — Windows desktop shell around the Expo web build",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.nyra.desktop",
+    "productName": "Nyra",
+    "files": [
+      "main.cjs",
+      "preload.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist",
+        "to": "web",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Nyra-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Nyra-Portable-${version}.exe"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Health"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.healthcare-fitness"
+    }
+  }
+}
