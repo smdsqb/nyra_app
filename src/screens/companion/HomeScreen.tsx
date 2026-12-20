@@ -49,7 +49,9 @@ export function HomeScreen({ onOpenAlerts }: { onOpenAlerts: () => void }) {
             Nyra is looking after him.
           </Text>
           <Text variant="body" style={{ marginTop: space.xs }}>
-            {verificationHeadline(verification?.session ?? null)}
+            {verification?.session?.state && verification.session.state !== "IDLE"
+              ? verificationHeadline(verification.session)
+              : "Quiet and steady \u2014 she'll speak up the moment something matters."}
           </Text>
         </Card>
 
