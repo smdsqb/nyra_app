@@ -122,7 +122,7 @@ export function latestBattery(events: { type: string; message: string; data?: Re
     const dataPercent = e.data && typeof e.data.battery === "number" ? e.data.battery : null;
     const percent =
       dataPercent ??
-      (e.type === "low_battery" ? (Number(e.message.match(/(\d+)\s*%/)?.[1]) || null) : null);
+      (e.type === "low_battery" ? (Number(e.message.match(/(\d+)\s*(?:%|percent)/i)?.[1]) || null) : null);
     if (percent !== null && Number.isFinite(percent)) {
       return { percent, ts: null };
     }

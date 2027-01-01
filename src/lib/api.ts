@@ -80,11 +80,12 @@ export const scheduleApi = {
 
 export const contactsApi = {
   list: (token: string) => brainFetch<ContactsResponse>("/api/contacts", { token }),
-  /** The brain accepts an array, a single contact, or {replace:true}. */
+  /** The brain's handler validates an ARRAY of contacts (a bare object is
+   * rejected with 400), so a single add is an array of one. */
   add: (token: string, contact: ContactInput) =>
     brainFetch<ContactsMutationResponse>("/api/contacts", {
       method: "POST",
-      body: contact,
+      body: [contact],
       token,
     }),
   /** Rewrites the whole list (documented replace flag). Edit + delete compose

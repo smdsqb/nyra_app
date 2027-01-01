@@ -5,7 +5,7 @@
  */
 
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useState } from "react";
 import { palette as pal, radius, spacing, type } from "@/lib/theme";
 import type { Palette } from "@/lib/theme";
@@ -180,6 +180,7 @@ export function Field({
   multiline,
   secure,
   maxLength,
+  editable = true,
   error,
 }: {
   dark: boolean;
@@ -193,6 +194,7 @@ export function Field({
   multiline?: boolean;
   secure?: boolean;
   maxLength?: number;
+  editable?: boolean;
   error?: string | null;
 }) {
   const p = useScheme(dark);
@@ -212,6 +214,7 @@ export function Field({
         multiline={multiline}
         secureTextEntry={secure}
         maxLength={maxLength}
+        editable={editable}
         style={[
           type.body,
           {
@@ -518,4 +521,55 @@ export function InlineNotice({
 export function Divider({ dark }: { dark: boolean }) {
   const p = useScheme(dark);
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.borderSoft }} />;
+}
+
+/**
+ * Calm in-app confirmation — used instead of Alert.alert so the web preview
+ * behaves exactly like the native app. Plain words, no exclamation marks.
+ */
+export function ConfirmSheet({
+  dark,
+  visible,
+  title,
+  body,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+}: {
+  dark: boolean;
+  visible: boolean;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const p = useScheme(dark);
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel} accessibilityViewIsModal>
+      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", padding: spacing.xxl }}>
+        <View
+          style={{
+            width: "100%",
+            maxWidth: 420,
+            backgroundColor: p.card,
+            borderRadius: radius.sheet,
+            padding: spacing.xl,
+            gap: spacing.m,
+          }}
+        >
+          <Text style={[type.heading, { color: p.text }]}>{title}</Text>
+          <Text style={[type.body, { color: p.muted, lineHeight: 24 }]}>{body}</Text>
+          <View style={{ flexDirection: "row", gap: spacing.m, marginTop: spacing.m }}>
+            <View style={{ flex: 1 }}>
+              <Button dark={dark} label="Keep it" variant="secondary" onPress={onCancel} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button dark={dark} label={confirmLabel} variant="quietDanger" onPress={onConfirm} />
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
 }

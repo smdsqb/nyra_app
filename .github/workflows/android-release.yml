@@ -1,0 +1,94 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Build the APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Restore Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - run: npm ci
+        env:
+          EXPO_PUBLIC_BRAIN_URL: https://nyra-brain.vercel.app
+
+      - name: Generate the native Android project (CNG)
+        run: npx expo prebuild -p android --clean
+        env:
+          EXPO_PUBLIC_BRAIN_URL: https://nyra-brain.vercel.app
+
+      - name: Sign the release build with the debug key (sideload-friendly)
+        run: |
+          python3 - <<'PY'
+          import re
+          path = "android/app/build.gradle"
+          src = open(path).read()
+          head, tail = src.split("buildTypes", 1)
+          if "signingConfig signingConfigs.debug" in tail:
+              raise SystemExit("release already uses the debug signing config")
+          def patch(m):
+              block = m.group(0)
+              if "signingConfig" in block:
+                  return block
+              return block.replace("release {", "release {\n            signingConfig signingConfigs.debug", 1)
+          patched = head + "buildTypes" + re.sub(r"release \{[^}]*\}", patch, tail, count=1)
+          open(path, "w").write(patched)
+          print("release buildType uses the debug signing config")
+          PY
+
+      - name: Assemble the release APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        env:
+          EXPO_PUBLIC_BRAIN_URL: https://nyra-brain.vercel.app
+
+      - name: Name the artifact
+        run: |
+          mkdir -p apk-out
+          cp android/app/build/outputs/apk/release/app-release.apk \
+             "apk-out/nyra-companion-${GITHUB_SHA::7}.apk"
+
+      - name: Upload the APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nyra-companion-apk
+          path: apk-out/*.apk
+          if-no-files-found: error
+
+      - name: Publish to the android-latest release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Android APK (latest main)
+          body: |
+            The release build of Nyra Companion from the latest main.
+            Installed via "allow from unknown sources" — the APK is signed with a debug key for sideloading.
+          files: apk-out/*.apk
+          overwrite: true
+          make_latest: true

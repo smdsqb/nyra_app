@@ -4,6 +4,10 @@
  *   - verification against GET /api/auth/session at launch,
  *   - register / login / logout.
  * The Stack.Protected guards in src/app/_layout.tsx read `status` from here.
+ *
+ * A network failure at launch is never treated as a sign-out: the app shows
+ * a calm "cannot reach" state with a retry, and the stored token stays put.
+ * Only a 401 (unknown or expired session) actually signs the device out.
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -14,12 +18,13 @@ import { ApiError, NetworkError } from "./brain";
 import { clearSession, readSessionToken, saveSession } from "./tokens";
 import type { HouseholdPublic } from "./types";
 
-export type AuthStatus = "loading" | "signedOut" | "signedIn";
+export type AuthStatus = "loading" | "signedOut" | "offline" | "signedIn";
 
 interface AuthState {
   status: AuthStatus;
   household: HouseholdPublic | null;
   token: string | null;
+  retryVerify: () => void;
   signIn: (token: string, household: HouseholdPublic) => Promise<void>;
   register: (name: string | undefined) => Promise<{ code: string }>;
   login: (code: string) => Promise<void>;
@@ -47,10 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [household, setHousehold] = useState<HouseholdPublic | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [verifyTick, setVerifyTick] = useState(0);
   const mounted = useRef(true);
 
   useEffect(() => {
     mounted.current = true;
+    setStatus("loading");
     (async () => {
       const stored = await readSessionToken();
       if (!stored) {
@@ -63,19 +70,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(stored);
         setHousehold(res.household);
         setStatus("signedIn");
-      } catch {
-        // Unknown or expired session: sign out quietly, never nag.
-        await clearSession();
+      } catch (err) {
         if (!mounted.current) return;
-        setToken(null);
-        setHousehold(null);
-        setStatus("signedOut");
+        if (err instanceof ApiError && err.status === 401) {
+          // The session really is gone — sign out quietly.
+          await clearSession();
+          setToken(null);
+          setHousehold(null);
+          setStatus("signedOut");
+        } else {
+          // Network trouble: keep the token, show the calm offline screen.
+          setStatus("offline");
+        }
       }
     })();
     return () => {
       mounted.current = false;
     };
-  }, []);
+  }, [verifyTick]);
+
+  const retryVerify = useCallback(() => setVerifyTick((t) => t + 1), []);
 
   const signIn = useCallback(async (nextToken: string, nextHousehold: HouseholdPublic) => {
     await saveSession(nextToken, nextHousehold.name);
@@ -84,16 +98,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("signedIn");
   }, []);
 
-  const register = useCallback(async (name: string | undefined) => {
-    const res = await authApi.register(name);
-    await signIn(res.token, res.household);
-    return { code: res.code };
-  }, [signIn]);
+  const register = useCallback(
+    async (name: string | undefined) => {
+      const res = await authApi.register(name);
+      await signIn(res.token, res.household);
+      return { code: res.code };
+    },
+    [signIn],
+  );
 
   const login = useCallback(
     async (code: string) => {
-      const deviceName = typeof navigator !== "undefined" ? undefined : undefined;
-      void deviceName;
       const res = await authApi.login(code);
       await signIn(res.token, res.household);
     },
@@ -118,8 +133,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token]);
 
   const value = useMemo<AuthState>(
-    () => ({ status, household, token, signIn, register, login, signOut }),
-    [status, household, token, signIn, register, login, signOut],
+    () => ({ status, household, token, retryVerify, signIn, register, login, signOut }),
+    [status, household, token, retryVerify, signIn, register, login, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

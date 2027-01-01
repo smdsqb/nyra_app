@@ -15,6 +15,30 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { ensureAndroidChannels } from "@/lib/fcmAuth";
 import { listenForTaps } from "@/lib/notify";
 import { loadPrefs, type Prefs } from "@/lib/prefs";
+import { Button, Subtitle, Title } from "@/components/ui";
+import { spacing, type } from "@/lib/theme";
+import { View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+
+/** Calm launch failure: the token stays on the device, nothing is lost. */
+function OfflineScreen({ dark, onRetry }: { dark: boolean; onRetry: () => void }) {
+  const accent = dark ? "#2997ff" : "#0071e3";
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: dark ? "#000000" : "#ffffff" }} edges={["top", "bottom"]}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xxl, gap: spacing.l }}>
+        <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: dark ? "rgba(41,151,255,0.16)" : "rgba(0,113,227,0.10)", alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name="wifi-outline" size={32} color={accent} />
+        </View>
+        <Title text="Cannot reach Nyra right now" dark={dark} />
+        <Subtitle dark={dark} text="Check the connection and try again. Your sign-in stays on this phone." />
+        <View style={{ minWidth: 220, marginTop: spacing.m }}>
+          <Button dark={dark} label="Try again" onPress={onRetry} />
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -27,9 +51,9 @@ function publishPrefs(prefs: Prefs) {
 function Router() {
   const scheme = useColorScheme();
   const dark = scheme === "dark";
-  const { status } = useAuth();
+  const { status, retryVerify } = useAuth();
   const signedIn = status === "signedIn";
-  const ready = status !== "loading";
+  const ready = status === "signedIn" || status === "signedOut";
   const router = useRouter();
 
   useEffect(() => {
@@ -45,6 +69,10 @@ function Router() {
     return off;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (status === "offline") {
+    return <OfflineScreen dark={dark} onRetry={retryVerify} />;
+  }
 
   if (!ready) {
     return null; // splash still covers the screen
