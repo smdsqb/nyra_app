@@ -43,7 +43,7 @@ jobs:
         env:
           EXPO_PUBLIC_BRAIN_URL: https://nyra-brain.vercel.app
 
-      - name: Sign the release build with the debug key (sideload-friendly)
+      - name: Confirm the release build is sideload-friendly (debug-signed)
         run: |
           python3 - <<'PY'
           import re
@@ -51,7 +51,8 @@ jobs:
           src = open(path).read()
           head, tail = src.split("buildTypes", 1)
           if "signingConfig signingConfigs.debug" in tail:
-              raise SystemExit("release already uses the debug signing config")
+              print("release already uses the debug signing config — nothing to patch")
+              raise SystemExit(0)
           def patch(m):
               block = m.group(0)
               if "signingConfig" in block:
