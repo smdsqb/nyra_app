@@ -192,7 +192,7 @@ export default function DoseModal() {
           hint="Generic name, for example the chemical name on the bottle."
           value={form.drugGeneric}
           onChangeText={(v) => setForm((f) => ({ ...f, drugGeneric: v }))}
-          placeholder="metformin"
+          placeholder="The name printed on the bottle"
           autoCapitalize="none"
           error={fieldErrors.drugGeneric || null}
         />
@@ -202,7 +202,7 @@ export default function DoseModal() {
           hint="Comma separated, for example Glycomet, Glucophage."
           value={form.brandAliases}
           onChangeText={(v) => setForm((f) => ({ ...f, brandAliases: v }))}
-          placeholder="Glycomet, Glucophage"
+          placeholder="Brand names, comma separated"
           autoCapitalize="words"
         />
         <Field

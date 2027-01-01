@@ -127,7 +127,7 @@ export default function MemoryEntryModal() {
           hint="Short, plain words. For example: morning walk, tea time, close friend."
           value={key}
           onChangeText={setKey}
-          placeholder="morning walk"
+          placeholder="A short name, like tea time"
           autoCapitalize="none"
           editable={!editingKey}
           error={fieldErrors.key || null}
@@ -137,7 +137,7 @@ export default function MemoryEntryModal() {
           label="What to remember"
           value={value}
           onChangeText={setValue}
-          placeholder="Around the park at seven, before breakfast."
+          placeholder="What Nyra should keep in mind."
           multiline
           error={fieldErrors.value || null}
         />
